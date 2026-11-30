@@ -119,14 +119,8 @@ export function ProductDetail({ product }: { product: Product }) {
           {product.tags.length > 0 && (
             <p>
               <strong>Tags:</strong>{" "}
-              {product.tags.map((t, i) => (
-                <span key={t.slug}>
-                  <Link href={`/shop?tag=${t.slug}`} className="text-blue-600 hover:underline">
-                    {t.name}
-                  </Link>
-                  {i < product.tags.length - 1 && ", "}
-                </span>
-              ))}
+              {/* Plain text: the shop has no tag filter, so tag links only made duplicate copies of it. */}
+              {product.tags.map((t) => t.name).join(", ")}
             </p>
           )}
         </div>

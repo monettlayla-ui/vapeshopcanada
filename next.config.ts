@@ -4,6 +4,8 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  // Send the title and canonical tag in <head> for every visitor and crawler, not streamed into <body>.
+  htmlLimitedBots: /.*/,
   // Product images never change once scraped: let browsers and the CDN keep them for a year.
   images: { minimumCacheTTL: 60 * 60 * 24 * 365 },
   async headers() {
