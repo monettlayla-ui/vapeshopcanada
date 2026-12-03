@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getAllProductSlugs, getCategoryList } from "@/lib/products";
 import { absoluteUrl } from "@/lib/seo";
+import { isRepeatListing } from "@/lib/product-copy";
 import { buildShopUrl } from "@/lib/shop-url";
 
 type Entry = MetadataRoute.Sitemap[number];
@@ -28,7 +29,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     }));
 
-  const productPages: Entry[] = slugs.map((slug) => ({
+  const productPages: Entry[] = slugs.filter((slug) => !isRepeatListing(slug)).map((slug) => ({
     url: absoluteUrl(`/product/${slug}`),
     changeFrequency: "weekly",
     priority: 0.6,

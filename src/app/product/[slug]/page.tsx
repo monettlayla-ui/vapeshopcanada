@@ -9,6 +9,7 @@ import { RelatedProducts } from "@/components/product/RelatedProducts";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { formatPrice, getAllProductSlugs, getProduct, productImageUrl } from "@/lib/products";
 import { brandFromTitle } from "@/lib/brand";
+import { productCopy } from "@/lib/product-copy";
 import { absoluteUrl, merchantReturnPolicy, pageMetadata, seoConfig, shippingDetails, snippet } from "@/lib/seo";
 
 export async function generateStaticParams() {
@@ -23,12 +24,15 @@ export async function generateMetadata({ params }: PageProps<"/product/[slug]">)
   const category = product.categories[0]?.name;
   const price = product.on_sale && product.sale_price !== null ? product.sale_price : product.price;
   const image = productImageUrl(product) ?? undefined;
-  const description = snippet(
+  const copy = productCopy(product.id);
+  const description = copy?.metaDescription ?? snippet(
     `${product.title}${category ? ` - ${category}` : ""}. ${product.short_description ?? product.description ?? ""} Buy online in Canada${
       price !== null ? ` for ${formatPrice(price)}` : ""
     } with fast delivery from Vape Shop Canada.`,
   );
-  const meta = pageMetadata({ title: product.title, description, path: `/product/${product.id}`, image });
+  // Repeat listings of one product share a canonical address.
+  const path = `/product/${copy?.slugs[0] ?? product.id}`;
+  const meta = pageMetadata({ title: copy?.seoTitle ?? product.title, description, path, image });
   return { ...meta, openGraph: { ...meta.openGraph, type: "website" } };
 }
 
@@ -49,7 +53,7 @@ async function ProductBody({ params }: { params: PageProps<"/product/[slug]">["p
         "@type": "Product",
         "@id": absoluteUrl(`/product/${product.id}#product`),
         name: product.title,
-        description: snippet(product.description ?? product.title, 500),
+        description: snippet(productCopy(product.id)?.intro.join(" ") ?? product.description ?? product.title, 500),
         ...(image ? { image: [absoluteUrl(image)] } : {}),
         sku: product.sku ?? product.id,
         ...(category ? { category: category.name } : {}),
