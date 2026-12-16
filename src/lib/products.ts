@@ -113,6 +113,51 @@ export async function getAllProductSlugs(): Promise<string[]> {
   return (await loadIndex()).map((p) => p.id);
 }
 
+let canonicalMemo: Map<string, string> | undefined;
+
+/** Same title and price = the same product listed twice (slug-2, slug-3...). Maps every slug to the one main page. */
+function canonicalMap(index: ProductIndexEntry[]): Map<string, string> {
+  if (canonicalMemo) return canonicalMemo;
+  const groups = new Map<string, ProductIndexEntry[]>();
+  for (const e of index) {
+    const key = `${e.title.toLowerCase().replace(/\s+/g, " ").trim()}|${e.sale_price ?? e.price ?? 0}`;
+    const list = groups.get(key);
+    if (list) list.push(e);
+    else groups.set(key, [e]);
+  }
+  const map = new Map<string, string>();
+  for (const list of groups.values()) {
+    const main = [...list].sort((a, b) => a.id.length - b.id.length || a.id.localeCompare(b.id))[0].id;
+    for (const e of list) map.set(e.id, main);
+  }
+  canonicalMemo = map;
+  return map;
+}
+
+/** The main page for a product slug (itself unless it is a repeat listing). */
+export async function getCanonicalSlug(slug: string): Promise<string> {
+  "use cache";
+  cacheLife("max");
+  return canonicalMap(await loadIndex()).get(slug) ?? slug;
+}
+
+/** Slugs worth showing in search: one page per product, and only products that have a real price. */
+export async function getIndexableSlugs(): Promise<string[]> {
+  "use cache";
+  cacheLife("max");
+  const index = await loadIndex();
+  const canon = canonicalMap(index);
+  return index.filter((e) => canon.get(e.id) === e.id && (e.sale_price ?? e.price ?? 0) > 0).map((e) => e.id);
+}
+
+/** True when a product has no usable price (kept out of search results). */
+export async function hasNoPrice(slug: string): Promise<boolean> {
+  "use cache";
+  cacheLife("max");
+  const e = (await loadIndex()).find((p) => p.id === slug);
+  return !e || (e.sale_price ?? e.price ?? 0) <= 0;
+}
+
 /** Load one scraped product by slug. */
 export async function getProduct(slug: string): Promise<Product | null> {
   "use cache";

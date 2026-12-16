@@ -1,13 +1,14 @@
 import type { MetadataRoute } from "next";
-import { getAllProductSlugs, getCategoryList } from "@/lib/products";
+import { getIndexableSlugs, getCategoryList } from "@/lib/products";
 import { absoluteUrl } from "@/lib/seo";
 import { isRepeatListing } from "@/lib/product-copy";
+import { isThinCategory } from "@/lib/category-copy";
 import { buildShopUrl } from "@/lib/shop-url";
 
 type Entry = MetadataRoute.Sitemap[number];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [slugs, categories] = await Promise.all([getAllProductSlugs(), getCategoryList()]);
+  const [slugs, categories] = await Promise.all([getIndexableSlugs(), getCategoryList()]);
   const now = new Date();
 
   const pages: Entry[] = [
@@ -22,7 +23,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   const categoryPages: Entry[] = categories
-    .filter((c) => c.count > 0)
+    .filter((c) => !isThinCategory(c.slug, c.count))
     .map((c) => ({
       url: absoluteUrl(buildShopUrl({ category: c.slug })),
       changeFrequency: "weekly",

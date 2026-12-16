@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getCategoryList } from "@/lib/products";
-import { pageMetadata } from "@/lib/seo";
+import { pageMetadata, snippet } from "@/lib/seo";
 import { buildShopUrl } from "@/lib/shop-url";
+import { categoryIntro, isThinCategory } from "@/lib/category-copy";
 import { Header } from "@/components/layout/Header";
 import { FloatingCartButton } from "@/components/ui/FloatingCartButton";
 import { ShopContent } from "@/components/shop/ShopContent";
@@ -26,15 +27,17 @@ export async function generateMetadata({ searchParams }: PageProps<"/shop">): Pr
     });
   }
 
-  const name = category ? (await getCategoryList()).find((c) => c.slug === category)?.name : undefined;
+  const info = category ? (await getCategoryList()).find((c) => c.slug === category) : undefined;
+  const name = info?.name;
   const suffix = page > 1 ? ` - Page ${page}` : "";
   const path = buildShopUrl({ category: name ? category : undefined, page });
 
-  if (name) {
+  if (info && name) {
     return pageMetadata({
-      title: `${name} - Buy Online in Canada${suffix}`,
-      description: `Shop ${name} at Vape Shop Canada. Authentic products, great prices and fast Canada-wide delivery.${suffix}`,
+      title: `${name} in Canada - Buy Online${suffix}`,
+      description: snippet(`${categoryIntro(info.slug, name, info.count)} ${info.count} products, delivered across Canada.${suffix}`),
       path,
+      noindex: isThinCategory(info.slug, info.count),
     });
   }
   return pageMetadata({

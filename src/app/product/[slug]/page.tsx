@@ -7,7 +7,7 @@ import { ProductDetail } from "@/components/product/ProductDetail";
 import { ProductDescription } from "@/components/product/ProductDescription";
 import { RelatedProducts } from "@/components/product/RelatedProducts";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { formatPrice, getAllProductSlugs, getProduct, productImageUrl } from "@/lib/products";
+import { formatPrice, getAllProductSlugs, getCanonicalSlug, getProduct, hasNoPrice, productImageUrl } from "@/lib/products";
 import { brandFromTitle } from "@/lib/brand";
 import { productCopy } from "@/lib/product-copy";
 import { absoluteUrl, merchantReturnPolicy, pageMetadata, seoConfig, shippingDetails, snippet } from "@/lib/seo";
@@ -31,8 +31,9 @@ export async function generateMetadata({ params }: PageProps<"/product/[slug]">)
     } with fast delivery from Vape Shop Canada.`,
   );
   // Repeat listings of one product share a canonical address.
-  const path = `/product/${copy?.slugs[0] ?? product.id}`;
-  const meta = pageMetadata({ title: copy?.seoTitle ?? product.title, description, path, image });
+  const path = `/product/${copy?.slugs[0] ?? (await getCanonicalSlug(product.id))}`;
+  // Products without a price are thin pages: keep them out of search results.
+  const meta = pageMetadata({ title: copy?.seoTitle ?? product.title, description, path, image, noindex: await hasNoPrice(product.id) });
   return { ...meta, openGraph: { ...meta.openGraph, type: "website" } };
 }
 
@@ -58,7 +59,7 @@ async function ProductBody({ params }: { params: PageProps<"/product/[slug]">["p
         sku: product.sku ?? product.id,
         ...(category ? { category: category.name } : {}),
         ...(brand ? { brand: { "@type": "Brand", name: brand } } : {}),
-        ...(price !== null
+        ...(price !== null && price > 0
           ? {
               offers: {
                 "@type": "Offer",

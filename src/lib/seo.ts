@@ -61,7 +61,7 @@ export function pageMetadata({ title, description, path, image, noindex }: PageM
     title,
     description,
     alternates: { canonical: path },
-    robots: noindex ? { index: false, follow: false } : undefined,
+    robots: noindex ? { index: false, follow: true } : undefined,
     openGraph: {
       type: "website",
       locale: seoConfig.locale,
