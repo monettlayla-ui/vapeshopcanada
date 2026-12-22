@@ -16,6 +16,15 @@ const nextConfig: NextConfig = {
       permanent: true,
     }));
     return [
+      // Any *.vercel.app address (deployment or preview) goes to the one real domain, so crawlers never keep a copy.
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "(?<sub>.*)\.vercel\.app" }],
+        destination: "https://www.vapesshopcanada.com/:path*",
+        permanent: true,
+      },
+      // Old tag addresses just show the whole shop: redirect instead of rendering the page again.
+      { source: "/shop", has: [{ type: "query", key: "tag" }], destination: "/shop", permanent: true },
       ...removed,
       { source: "/product-category/:slug", destination: "/shop?category=:slug", permanent: true },
       { source: "/product-category/:parent/:slug", destination: "/shop?category=:slug", permanent: true },
@@ -29,11 +38,11 @@ const nextConfig: NextConfig = {
   async headers() {
     const immutable = [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }];
     return [
-      // Old /shop?tag= addresses show the whole shop: tell search engines /shop is the real page.
+      // /shop is generated per URL from fixed data: let the CDN keep each address for a day so
+      // repeat visits and bots do not run the function again.
       {
         source: "/shop",
-        has: [{ type: "query", key: "tag" }],
-        headers: [{ key: "Link", value: '<https://www.vapesshopcanada.com/shop>; rel="canonical"' }],
+        headers: [{ key: "Cache-Control", value: "public, max-age=0, s-maxage=86400, stale-while-revalidate=604800" }],
       },
       { source: "/images/:path*", headers: immutable },
       { source: "/vapesshopaustralia/categories/:path*/images/:file*", headers: immutable },
@@ -43,6 +52,10 @@ const nextConfig: NextConfig = {
   // bundle on Vercel (the images are served from the CDN and are not included).
   outputFileTracingIncludes: {
     "/*": ["./public/vapesshopaustralia/**/*.json"],
+  },
+  // Images are served from the CDN, never read by a function: keep them out of every server bundle.
+  outputFileTracingExcludes: {
+    "/*": ["./public/**/*.webp", "./public/**/*.jpg", "./public/**/*.png"],
   },
   turbopack: {
     // Only watch this project's folder (not other projects on the Desktop).

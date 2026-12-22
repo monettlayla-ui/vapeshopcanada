@@ -5,11 +5,13 @@ import { isRepeatListing } from "@/lib/product-copy";
 import { isThinCategory } from "@/lib/category-copy";
 import { buildShopUrl } from "@/lib/shop-url";
 
+/** Fixed date so the sitemap is generated once, not on every request. Update when the catalogue changes. */
+const LAST_MODIFIED = new Date("2026-12-22");
+
 type Entry = MetadataRoute.Sitemap[number];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [slugs, categories] = await Promise.all([getIndexableSlugs(), getCategoryList()]);
-  const now = new Date();
 
   const pages: Entry[] = [
     { url: absoluteUrl("/"), changeFrequency: "daily", priority: 1 },
@@ -36,5 +38,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }));
 
-  return [...pages, ...categoryPages, ...productPages].map((e) => ({ ...e, lastModified: now }));
+  return [...pages, ...categoryPages, ...productPages].map((e) => ({ ...e, lastModified: LAST_MODIFIED }));
 }
