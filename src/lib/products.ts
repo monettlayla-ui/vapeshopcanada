@@ -64,9 +64,23 @@ const REMOVED_IDS = new Set<string>(removedProducts);
 const HIDDEN_BRANDS = ["alibarbar", "iget", "gunnpod", "brisk bar", "brisk-bar", "kuz"];
 const isHidden = (...texts: string[]) => texts.some((t) => HIDDEN_BRANDS.some((b) => t.toLowerCase().includes(b)));
 
+/** Cloudflare Workers have no disk: the data files are static assets there, so fetch them from the ASSETS binding. */
+const isWorkers = () => typeof (globalThis as { WebSocketPair?: unknown }).WebSocketPair !== "undefined";
+
+async function readDataFile(relPath: string): Promise<string> {
+  if (isWorkers()) {
+    const { getCloudflareContext } = await import("@opennextjs/cloudflare");
+    const { env } = getCloudflareContext() as unknown as { env: { ASSETS: { fetch: (r: Request) => Promise<Response> } } };
+    const res = await env.ASSETS.fetch(new Request(`https://assets.invalid/vapesshopaustralia/${relPath}`));
+    if (!res.ok) throw new Error(`Data file not found: ${relPath}`);
+    return res.text();
+  }
+  return fs.readFile(path.join(/*turbopackIgnore: true*/ DATA_DIR, relPath), "utf-8");
+}
+
 async function readJson<T>(relPath: string): Promise<T> {
   if (memo.has(relPath)) return memo.get(relPath) as T;
-  const value = localizeJson(JSON.parse(await fs.readFile(path.join(/*turbopackIgnore: true*/ DATA_DIR, relPath), "utf-8")) as T);
+  const value = localizeJson(JSON.parse(await readDataFile(relPath)) as T);
   if (SHARED_FILES.has(relPath)) memo.set(relPath, value);
   return value;
 }
