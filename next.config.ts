@@ -19,7 +19,20 @@ const nextConfig: NextConfig = {
       // Any *.vercel.app address (deployment or preview) goes to the one real domain, so crawlers never keep a copy.
       {
         source: "/:path*",
-        has: [{ type: "host", value: "(?<sub>.*)\.vercel\.app" }],
+        has: [{ type: "host", value: "(?<sub>.*)\\.vercel\\.app" }],
+        destination: "https://www.vapesshopcanada.com/:path*",
+        permanent: true,
+      },
+      // The bare domain and any *.workers.dev address go to www, so there is only one copy of the site.
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "vapesshopcanada.com" }],
+        destination: "https://www.vapesshopcanada.com/:path*",
+        permanent: true,
+      },
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "(?<sub>.*)\\.workers\\.dev" }],
         destination: "https://www.vapesshopcanada.com/:path*",
         permanent: true,
       },
