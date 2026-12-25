@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { contactContent } from "@/config/site";
 import { SHIPPING_METHODS, type ShippingMethod } from "@/lib/cart";
 import {
   COUNTRIES,
@@ -11,7 +10,6 @@ import {
   PAYMENT_METHODS,
   PROVINCES,
   hasProvinceList,
-  buildOrderMailto,
   minOrderMessage,
   validateCheckout,
   type CheckoutForm,
@@ -32,7 +30,6 @@ export function CheckoutContent() {
   const [form, setForm] = useState<CheckoutForm>(EMPTY_FORM);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [submitted, setSubmitted] = useState(false);
-  const [placed, setPlaced] = useState(false);
   const [sending, setSending] = useState(false);
   const [serverError, setServerError] = useState("");
   const [confirmation, setConfirmation] = useState<{ number: string; email: string } | null>(null);
@@ -106,15 +103,7 @@ export function CheckoutContent() {
         return;
       }
       if (data.error === "not_configured") {
-        // Order emails are not set up on this server yet: fall back to the customer's email app.
-        window.location.href = buildOrderMailto(contactContent.email, form, {
-          items: cart.items,
-          subtotal: cart.subtotal,
-          shippingMethod: cart.shippingMethod,
-          shipping: cart.shipping,
-          total: cart.total,
-        });
-        setPlaced(true);
+        setServerError("Orders are temporarily unavailable. Please contact us directly.");
         return;
       }
       setServerError(data.error || "Something went wrong. Please try again.");
@@ -140,12 +129,6 @@ export function CheckoutContent() {
             </div>
           )}
 
-          {placed && (
-            <div role="status" className="rounded-[4px] border border-[#2f9e44] bg-white p-4 text-[15px] text-slate-800">
-              Your order details have opened in your email app. Send that email to complete your order. Your cart is
-              unchanged until then.
-            </div>
-          )}
 
           <section className="space-y-4">
             <SectionHeading>Contact</SectionHeading>

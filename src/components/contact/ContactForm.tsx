@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { contactContent } from "@/config/site";
 
 const input =
   "w-full rounded-[3px] border border-slate-300 bg-white px-3 text-[15px] text-slate-800 shadow-sm outline-none focus:border-blue-600";
@@ -9,25 +8,44 @@ const label = "mb-1 block text-[13px] font-bold text-slate-900";
 const sub = "mt-1 block text-[13px] text-slate-900";
 const Required = () => <span className="text-red-600"> *</span>;
 
-/**
- * There is no mail server behind this site yet, so Send opens the visitor's
- * email app with the message filled in, addressed to the store email.
- */
 export function ContactForm() {
-  const [opened, setOpened] = useState(false);
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [error, setError] = useState("");
 
-  function onSubmit(e: FormEvent<HTMLFormElement>) {
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const f = new FormData(e.currentTarget);
+    const form = e.currentTarget;
+    const f = new FormData(form);
     const name = `${f.get("first") ?? ""} ${f.get("last") ?? ""}`.trim();
-    const body = `Name: ${name}\nEmail: ${f.get("email") ?? ""}\n\n${f.get("message") ?? ""}`;
-    const subject = encodeURIComponent(`Message from ${name}`);
-    window.location.href = `mailto:${contactContent.email}?subject=${subject}&body=${encodeURIComponent(body)}`;
-    setOpened(true);
+    setStatus("sending");
+    setError("");
+    try {
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name,
+          email: String(f.get("email") ?? ""),
+          message: String(f.get("message") ?? ""),
+          website: String(f.get("website") ?? ""),
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      if (res.ok && data.ok) {
+        form.reset();
+        setStatus("sent");
+        return;
+      }
+      setError(data.error === "not_configured" ? "Messages are temporarily unavailable. Please email us directly." : data.error || "Something went wrong.");
+    } catch {
+      setError("Could not reach the server. Check your connection and try again.");
+    }
+    setStatus("error");
   }
 
   return (
     <form onSubmit={onSubmit} className="w-full max-w-[455px] space-y-6">
+      <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
       <fieldset>
         <legend className={label}>
           Name
@@ -64,15 +82,13 @@ export function ContactForm() {
       <div>
         <button
           type="submit"
+          disabled={status === "sending"}
           className="h-11 rounded-sm bg-blue-600 px-8 text-[15px] font-semibold text-white transition hover:bg-blue-700"
         >
-          Send
+          {status === "sending" ? "Sending..." : "Send"}
         </button>
-        {opened && (
-          <p className="mt-3 text-sm text-slate-600">
-            Your email app should have opened with your message. Just press send there.
-          </p>
-        )}
+        {status === "sent" && <p className="mt-3 text-sm text-green-700">Thank you. Your message has been sent.</p>}
+        {status === "error" && <p className="mt-3 text-sm text-red-600">{error}</p>}
       </div>
     </form>
   );
