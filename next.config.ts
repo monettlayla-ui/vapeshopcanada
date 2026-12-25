@@ -2,6 +2,10 @@ import type { NextConfig } from "next";
 import removedRedirects from "./src/lib/removed-redirects.json";
 
 const nextConfig: NextConfig = {
+  // Metadata here is static and already in the prerendered HTML. The default bot list forces a live
+  // re-render for crawlers like Google-InspectionTool and Bingbot, which currently returns a 500 on
+  // Cloudflare Workers. A pattern that matches nothing keeps every bot on the prerendered page.
+  htmlLimitedBots: /NoBotShouldMatchThisPattern/,
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
